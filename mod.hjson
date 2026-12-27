@@ -1,0 +1,9 @@
+name: con-ffmpeg-library
+displayName: "CON — FFmpeg Library"
+author: con
+version: 0.1.0
+java: true
+hidden: true
+main: conffmpeg.Library
+minGameVersion: 160.9
+description: "Optional MP4 decoder for Creator of Masterpieces 0.5.0+ on Windows x64. Restart Mindustry after import. Only needed for MP4 without system FFmpeg.\nДля видео в CON на Windows x64. После установки перезапусти игру."

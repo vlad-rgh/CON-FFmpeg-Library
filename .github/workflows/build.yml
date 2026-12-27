@@ -1,0 +1,60 @@
+name: Build CON FFmpeg
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch sources and compile Windows x64 decoder
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 nasm
+          mkdir -p build/ffmpeg dist
+          curl -fL --retry 3 https://github.com/Anuken/Mindustry/releases/download/v160.9/dependencies.jar -o build/dependencies.jar
+          curl -fL --retry 3 https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz -o dist/ffmpeg-7.1.6.tar.xz
+          tar xf dist/ffmpeg-7.1.6.tar.xz -C build/ffmpeg --strip-components=1
+          bash build.sh
+          cp build.sh dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: dist/
+          retention-days: 1
+  windows:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: dist
+      - name: Decode sample MP4 through the packaged mod
+        shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 https://github.com/Anuken/Mindustry/releases/download/v160.9/dependencies.jar -o dependencies.jar
+          if ($LASTEXITCODE) { exit 1 }
+          java -cp "dist/CON-FFmpeg-Library.jar;dependencies.jar" tests/Smoke.java
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CON-FFmpeg-Windows-x64
+          path: dist/
